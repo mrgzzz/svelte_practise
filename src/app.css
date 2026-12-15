@@ -1,0 +1,1025 @@
+body {
+  font-family: 'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: #F6F6F3;
+  transition: 1s;
+  color: #362f29;
+}
+
+.main {
+  display: flex;
+}
+
+nav {
+  position: fixed;
+  height: 100vh;
+  padding: 20px;
+  overflow-y: auto;
+  width: 250px;
+  background-color: #fff;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 20px;
+  left: 0; 
+  z-index: 1000;
+}
+
+
+.Sidenav {
+  position: fixed;
+  top: 15px;
+  left: 200px; 
+  z-index: 1001;
+  background: #4a4139;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.logo-class {
+  align-content: center;
+}
+
+nav img {
+  height: 30px;
+  margin-bottom: -10px;
+}
+
+.search-input input {
+  padding: 10px;
+  border-radius: 10px;
+  border: solid 1px rgb(226, 226, 226);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.search-input input:focus {
+  outline: none;
+  border-color: #81766d;
+}
+
+.nav-menu ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nav-menu li {
+  margin-bottom: 8px;
+}
+
+.nav-menu li a {
+  display: block;
+  padding: 8px 10px;
+  text-decoration: none;
+  color: #333;
+  border-radius: 6px;
+}
+
+.nav-menu li a:hover {
+  background-color: rgb(249, 249, 249);
+  transition: 1s;
+}
+
+.nav-menu li a.active {
+  background-color: #f0ede9;
+  font-weight: bold;
+}
+
+.nav-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 14px;
+  color: #555;
+}
+
+.dashboard {
+  margin-left: 250px; 
+  width: calc(100% - 250px); 
+  padding: 30px 40px;
+  box-sizing: border-box;
+}
+
+.info {
+  display: flex;
+  gap: 20px;
+}
+
+.repair {
+  flex: 1;                   
+  background-color: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  text-align: center;
+  min-width: 0;               
+}
+
+.strlch {
+  display: flex;
+  align-items: center;
+  justify-content: center;  
+  gap: 20px;
+}
+
+.knopochka {
+  margin-top: 20px;
+}
+
+.knopochka button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #362f29;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;  
+}
+
+.knopochka button:hover {
+  background: #554a41;
+  transition: 1s;
+}
+
+.filters {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-item label {
+  font-size: 13px;
+  color: #555;
+}
+
+.filter-item select {
+  padding: 6px 10px;
+  border: 1px solid #c1bdbd;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  color: #362f29;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.filter-item select:focus {
+  outline: none;
+  border-color: #81766d;
+}
+
+.TC {
+  margin-top: 20px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+
+.TC table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.TC th {
+  text-align: left;
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #888;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.TC td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #f0f0f0;
+  text-align: left;
+}
+
+.TC tr:last-child td {
+  border-bottom: none;
+}
+
+.TC tbody tr:hover {
+  background-color: #fafafa;
+}
+
+.TC button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #4a4139;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.TC button:hover {
+  background: #554a41;
+  transition: 1s;
+}
+
+.modalCreate {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(96, 96, 96, 0.5);
+    justify-content: center;
+    align-items: center;
+}
+
+.modalCreate[style*="block"] {
+    display: flex !important;
+}
+
+.modalCreate-content {
+    background: #fff;
+    padding: 24px 50px 40px;
+    border-radius: 10px;
+    position: relative;
+    min-width: 280px;
+}
+
+.modalCreate-text-n-image {
+    display: flex;
+    gap: 50px;
+    margin-top: 40px;
+    align-items: flex-start;
+}
+
+.modalCreate-image {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 0 0 auto;
+    width: 250px;
+}
+
+.modalCreate-image input[type="file"] {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+}
+
+.modalCreate-image img {
+    width: 250px;
+    height: 250px;
+    display: block;
+    border: 1px solid #f0ede9;
+    border-radius: 10px;
+    background: #fafafa;
+}
+
+.modalCreate-text {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-width: 220px;
+}
+
+.modalCreate-text input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #362f29;
+    margin: 0;
+}
+
+.modalCreate-text input:focus {
+    outline: none;
+    border-color: #81766d;
+}
+
+.modalCreate-buttons {
+    margin-top: 40px;
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+}
+
+.modalCreate-buttons button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #362f29;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.modalCreate-buttons button:hover {
+    background: #554a41;
+    transition: 1s;
+}
+
+.modalCreate-content span {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    cursor: pointer;
+    font-size: 20px;
+    color: #888;
+}
+
+.modalCreate-text input,
+.modalCreate-text select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #362f29;
+}
+
+.modalCreate-text input:focus,
+.modalCreate-text select:focus {
+    outline: none;
+    border-color: #81766d;
+}
+
+.modalCreate-text label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: #555;
+}
+
+.calendar-modal {
+    display: none;
+    flex-wrap: nowrap;
+    position: fixed;
+    inset: 0;
+    background: rgba(96, 96, 96, 0.5);
+    justify-content: center;
+    align-items: center;
+}
+
+.calendar-modal[style*="block"] {
+    display: flex !important;
+}
+
+.calendar-modal-content {
+    background: #fff;
+    padding: 24px 50px 40px;
+    border-radius: 10px;
+    position: relative;
+    min-width: 280px;
+}
+
+.calendar-modal-text-n-image {
+    gap: 50px;
+    margin-top: 30px;
+    align-items: center;
+    text-align: center;
+}
+
+.calendar-modal-text {
+    display: flex;
+    gap: 20px;
+    flex: 1;
+    min-width: 220px;
+    margin-bottom: 30px;
+}
+
+.calendar-modal-text input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #362f29;
+    margin: 0;
+}
+
+.calendar-modal-text input:focus {
+    outline: none;
+    border-color: #81766d;
+}
+
+.calendar-modal-buttons {
+    margin-top: 40px;
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+}
+
+.calendar-modal-buttons button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #362f29;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.calendar-modal-buttons button:hover {
+    background: #554a41;
+    transition: 1s;
+}
+
+.calendar-modal-content span {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    cursor: pointer;
+    font-size: 20px;
+    color: #888;
+}
+
+.calendar-input {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.calendar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+}
+
+.modalCreateTrips {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(96, 96, 96, 0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1100;
+}
+
+.modalCreateTrips[style*="block"] {
+    display: flex !important;
+}
+
+.modalCreateTrips-content {
+    background: #fff;
+    padding: 24px 50px 40px;
+    border-radius: 10px;
+    position: relative;
+    min-width: 320px;
+    max-width: 520px;
+    width: 100%;
+}
+
+.modalCreateTrips-content span {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    cursor: pointer;
+    font-size: 20px;
+    color: #888;
+}
+
+.modalCreateTrips-text-n-image {
+    margin-top: 20px;
+}
+
+.modalCreateTrips-text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.modalCreateTrips-text label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: #555;
+}
+
+.modalCreateTrips-text input,
+.modalCreateTrips-text select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #362f29;
+}
+
+.modalCreateTrips-text input:focus,
+.modalCreateTrips-text select:focus {
+    outline: none;
+    border-color: #81766d;
+}
+
+.modalCreateTrips-buttons {
+    margin-top: 30px;
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+}
+
+.modalCreateTrips-buttons button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #362f29;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.modalCreateTrips-buttons button:hover {
+    background: #554a41;
+    transition: 1s;
+}
+
+.modalCreateRepair {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(96, 96, 96, 0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1100;
+}
+
+.modalCreateRepair[style*="block"] {
+    display: flex !important;
+}
+
+.modalCreateRepair-content {
+    background: #fff;
+    padding: 24px 50px 40px;
+    border-radius: 10px;
+    position: relative;
+    min-width: 320px;
+    max-width: 480px;
+    width: 100%;
+}
+
+.modalCreateRepair-content span {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    cursor: pointer;
+    font-size: 20px;
+    color: #888;
+}
+
+.modalCreateRepair-text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.modalCreateRepair-text label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: #555;
+}
+
+.modalCreateRepair-text input,
+.modalCreateRepair-text select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #362f29;
+}
+
+.modalCreateRepair-text input:focus,
+.modalCreateRepair-text select:focus {
+    outline: none;
+    border-color: #81766d;
+}
+
+.modalCreateRepair-buttons {
+    margin-top: 30px;
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+}
+
+.modalCreateRepair-buttons button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #362f29;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.modalCreateRepair-buttons button:hover {
+    background: #554a41;
+    transition: 1s;
+}
+
+.modalTrips {
+    display: none;              
+    position: fixed;
+    inset: 0;
+    background: rgba(96, 96, 96, 0.5);
+    justify-content: center;
+    align-items: center;
+}
+
+.modalTrips[style*="block"] {
+    display: flex !important;
+}
+
+.modalTrips-content {
+    background: #fff;
+    padding: 24px 50px 40px;
+    border-radius: 10px;
+    position: relative;
+    min-width: 280px;
+}
+
+.modalTrips-text-n-image {
+    display: flex;
+    gap: 50px;
+    margin-top: 40px;
+}
+
+.modalTrips-content img {
+    height: 250px;
+    border: solid 1px #f0ede9;
+    border-radius: 10px;
+}
+
+.modalTrips-buttons {
+    margin-top: 40px;
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+}
+
+.modalTrips-buttons button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #362f29;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.modalTrips-buttons button:hover {
+    background: #554a41;
+    transition: 1s;
+}
+
+.modalTrips-content span {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    cursor: pointer;
+    font-size: 20px;
+    color: #888;
+}
+
+#btnstrl {
+  background: #362f29;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#btnstrl:hover {
+  background: #554a41;
+  transition: 1s;
+}
+
+.calendar-modal-text-n-image {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.calendar-modal-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.calendar-modal-text button {
+  padding: 8px 14px;
+  border: 1px solid #e5e0da;
+  border-radius: 8px;
+  background: #fff;
+  color: #362f29;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.calendar-modal-text button:hover {
+  background: #f0ede9;
+  border-color: #81766d;
+  transition: 0.3s;
+}
+
+.calendar-input {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.calendar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.calendar-row label {
+  font-size: 13px;
+  color: #555;
+  min-width: 110px;
+  text-align: left;
+}
+
+.calendar-row input[type="date"],
+.calendar-row input[type="time"] {
+  padding: 6px 10px;
+  border: 1px solid #c1bdbd;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  font-family: inherit;
+  color: #362f29;
+}
+
+.calendar-row input[type="date"]:focus,
+.calendar-row input[type="time"]:focus {
+  outline: none;
+  border-color: #81766d;
+}
+
+.calendar-modal-buttons {
+  margin-top: 30px;
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+
+.calendar-modal-buttons button {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 6px;
+  background: #362f29;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.calendar-modal-buttons button:hover {
+  background: #554a41;
+  transition: 1s;
+}
+
+.modal-text-n-image {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 50px;
+  margin-top: 30px;
+}
+
+.modal-text-n-image img {
+  height: 250px;
+  width: auto;
+  max-width: 300px;
+  object-fit: cover;
+  border: 1px solid #f0ede9;
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+.modal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  font-size: 14px;
+  color: #362f29;
+}
+
+.modal-text p {
+  margin: 0;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.modal-text p strong {
+  font-weight: 600;
+  color: #362f29;
+}
+
+.modal-buttons {
+  margin-top: 40px;
+  display: flex;
+  gap: 30px;
+  justify-content: center;
+}
+
+.modal-buttons button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #362f29;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.modal-buttons button:hover {
+  background: #554a41;
+  transition: 1s;
+}
+
+.modal-text label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: #555;
+}
+
+.modal-text input,
+.modal-text select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #362f29;
+}
+
+.modal-text input:focus,
+.modal-text select:focus {
+    outline: none;
+    border-color: #81766d;
+}
+
+.modalTrips-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.modalTrips-text label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #555;
+}
+
+.modalTrips-text label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: #555;
+}
+
+.modalTrips-text input,
+.modalTrips-text select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #362f29;
+}
+
+.modalTrips-text input:focus,
+.modalTrips-text select:focus {
+    outline: none;
+    border-color: #81766d;
+}
+
+.modalTrips-buttons {
+  margin-top: 30px;
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+
+.modalTrips-buttons button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #362f29;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.modalTrips-buttons button:hover {
+  background: #554a41;
+  transition: 1s;
+}
+
+.modalRepair {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  font-size: 14px;
+  color: #362f29;
+}
+
+.modalRepair label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #555;
+}
+
+.modalRepair label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: #555;
+}
+
+.modalRepair input,
+.modalRepair select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #f0ede9;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #362f29;
+}
+
+.modalRepair input:focus,
+.modalRepair select:focus {
+    outline: none;
+    border-color: #81766d;
+}

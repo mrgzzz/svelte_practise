@@ -1,0 +1,42 @@
+<script>
+  let { vehicles, onOpenVehicle, brand = '', category = '' } = $props();
+
+  let filteredVehicles = $derived(
+    vehicles.filter(v => {
+      const matchBrand = !brand || v.brand.toLowerCase() === brand.toLowerCase();
+      const matchCategory = !category || v.category.toLowerCase() === category.toLowerCase();
+      return matchBrand && matchCategory;
+    })
+  );
+</script>
+
+<div class="TC">
+  <table id="vehicles-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Наименование</th>
+        <th>Категория</th>
+        <th>Действие</th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each filteredVehicles as v (v.id)}
+        <tr>
+          <td>{v.id}</td>
+          <td>{v.name}</td>
+          <td>{v.category}</td>
+          <td><button onclick={() => onOpenVehicle(v)}>Открыть</button></td>
+        </tr>
+      {/each}
+
+      {#if filteredVehicles.length === 0}
+        <tr>
+          <td colspan="4" style="text-align:center; color:#888;">
+            Ничего не найдено
+          </td>
+        </tr>
+      {/if}
+    </tbody>
+  </table>
+</div>
