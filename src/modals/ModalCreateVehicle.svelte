@@ -51,6 +51,6 @@
 
     <div class="modalCreate-buttons">
       <button onclick={saveVehicle}>Сохранить</button>
-      <button onclick={() => open = false}>Изменить</button>
+      <button onclick={() => open = false}>Отмена</button>
     </div>
 </Modal>

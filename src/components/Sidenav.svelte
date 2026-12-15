@@ -1,4 +1,6 @@
 <script>
+  import { searchQuery } from '../lib/stores.js';
+
   let { activePage = $bindable() } = $props();
 
   function changePage(pageName) {
@@ -13,7 +15,7 @@
   </div>
 
   <div class="search-input">
-    <input type="text" placeholder="Поиск...">
+    <input type="text" placeholder="Поиск..." bind:value={$searchQuery}>
   </div>
 
   <div class="nav-menu">

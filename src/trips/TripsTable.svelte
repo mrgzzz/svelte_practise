@@ -1,4 +1,6 @@
 <script>
+  import { searchQuery } from '../lib/stores.js';
+
   let { trips = [], brand = '', statuss = '', onOpenTrips } = $props();
 
   const statusMap = {
@@ -9,10 +11,15 @@
 
   let filteredTrips = $derived(
     trips.filter(t => {
-      const matchBrand = !brand || t.name.toLowerCase().includes(brand.toLowerCase());
+      const matchBrand = !brand || (t.brand ?? '').toLowerCase().includes(brand.toLowerCase());
       const matchStatus = !statuss ||
-        t.status.toLowerCase().startsWith(statusMap[statuss] ?? statuss.toLowerCase());
-      return matchBrand && matchStatus;
+        t.status.toLowerCase().includes(statusMap[statuss] ?? statuss.toLowerCase());
+
+      const q = $searchQuery.trim().toLowerCase();
+      const matchSearch = !q ||
+        `${t.name} ${t.driver} ${t.trip} ${t.date} ${t.status}`.toLowerCase().includes(q);
+
+      return matchBrand && matchStatus && matchSearch;
     })
   );
 </script>
@@ -45,9 +52,7 @@
 
       {#if filteredTrips.length === 0}
         <tr>
-          <td colspan="7" style="text-align:center; color:#888;">
-            Ничего не найдено
-          </td>
+          <td colspan="7" style="text-align:center; color:#888;">Ничего не найдено</td>
         </tr>
       {/if}
     </tbody>

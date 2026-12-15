@@ -1,5 +1,27 @@
 <script>
-  let { onOpenRepairs } = $props();
+  import { searchQuery } from '../lib/stores.js';
+
+  let { repairs = [], brand = '', statuss = '', onOpenRepairs } = $props();
+
+  const statusMap = {
+    'заверш': 'заверш',
+    'работ': 'работ',
+    'заплан': 'запланир'
+  };
+
+  let filteredRepairs = $derived(
+    repairs.filter(r => {
+      const matchBrand = !brand || (r.brand ?? '').toLowerCase().includes(brand.toLowerCase());
+      const matchStatus = !statuss ||
+        r.status.toLowerCase().includes(statusMap[statuss] ?? statuss.toLowerCase());
+
+      const q = $searchQuery.trim().toLowerCase();
+      const matchSearch = !q ||
+        `${r.vehicle} ${r.work} ${r.date} ${r.cost} ${r.status}`.toLowerCase().includes(q);
+
+      return matchBrand && matchStatus && matchSearch;
+    })
+  );
 </script>
 
 <div class="TC">
@@ -16,24 +38,23 @@
       </tr>
     </thead>
     <tbody>
-      <tr>
-        <td>1</td>
-        <td>Toyota celica</td>
-        <td>Замена масла</td>
-        <td>18.11.2026</td>
-        <td>3 500 ₽</td>
-        <td>Завершён</td>
-        <td><button onclick={onOpenRepairs}>Открыть</button></td>
-      </tr>
-      <tr>
-        <td>2</td>
-        <td>Ford Focus</td>
-        <td>Тормозные колодки</td>
-        <td>4.12.2026</td>
-        <td>7 200 ₽</td>
-        <td>В работе</td>
-        <td><button>Открыть</button></td>
-      </tr>
+      {#each filteredRepairs as r (r.id)}
+        <tr>
+          <td>{r.id}</td>
+          <td>{r.vehicle}</td>
+          <td>{r.work}</td>
+          <td>{r.date}</td>
+          <td>{r.cost}</td>
+          <td>{r.status}</td>
+          <td><button onclick={() => onOpenRepairs(r)}>Открыть</button></td>
+        </tr>
+      {/each}
+
+      {#if filteredRepairs.length === 0}
+        <tr>
+          <td colspan="7" style="text-align:center; color:#888;">Ничего не найдено</td>
+        </tr>
+      {/if}
     </tbody>
   </table>
 </div>

@@ -1,11 +1,18 @@
 <script>
-  let { vehicles, onOpenVehicle, brand = '', category = '' } = $props();
+  import { searchQuery } from '../lib/stores.js';
+
+  let { vehicles = [], onOpenVehicle, brand = '', category = '' } = $props();
 
   let filteredVehicles = $derived(
     vehicles.filter(v => {
-      const matchBrand = !brand || v.brand.toLowerCase() === brand.toLowerCase();
-      const matchCategory = !category || v.category.toLowerCase() === category.toLowerCase();
-      return matchBrand && matchCategory;
+      const matchBrand = !brand || (v.brand ?? '').toLowerCase() === brand.toLowerCase();
+      const matchCategory = !category || (v.category ?? '').toLowerCase() === category.toLowerCase();
+
+      const q = $searchQuery.trim().toLowerCase();
+      const matchSearch = !q ||
+        `${v.name} ${v.brand} ${v.category}`.toLowerCase().includes(q);
+
+      return matchBrand && matchCategory && matchSearch;
     })
   );
 </script>
@@ -32,9 +39,7 @@
 
       {#if filteredVehicles.length === 0}
         <tr>
-          <td colspan="4" style="text-align:center; color:#888;">
-            Ничего не найдено
-          </td>
+          <td colspan="4" style="text-align:center; color:#888;">Ничего не найдено</td>
         </tr>
       {/if}
     </tbody>
