@@ -1,10 +1,9 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from typing import Optional
-from fastapi import Query
 
 from database import get_db
 
@@ -18,6 +17,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class ParkingLotOut(BaseModel):
+    id: int
+    name: str
+    address: str
+
+class ServiceStationOut(BaseModel):
+    id: int
+    name: str
+    address: str
+
 class VehicleOut(BaseModel):
     id: int
     name: str
@@ -28,6 +37,10 @@ class VehicleOut(BaseModel):
     category: Optional[str] = None
     status: str
     photo_url: Optional[str] = None
+    location_type: Optional[str] = None
+    location_id: Optional[int] = None
+    location_name: Optional[str] = None
+    location_address: Optional[str] = None
 
 class VehicleIn(BaseModel):
     brand: str
@@ -37,6 +50,8 @@ class VehicleIn(BaseModel):
     category: Optional[str] = None
     status: str = "Свободен"
     photo_url: Optional[str] = None
+    location_type: Optional[str] = None
+    location_id: Optional[int] = None
 
 class RepairOut(BaseModel):
     id: int
@@ -79,11 +94,66 @@ class StatsOut(BaseModel):
     in_repair: int
     repair_cost: float
 
+def _resolve_location(db: Session, loc_type: Optional[str], loc_id: Optional[int]):
+    """Вернуть (name, address) для локации или (None, None)."""
+    if not loc_type or not loc_id:
+        return None, None
+    if loc_type == "parking":
+        row = db.execute(text("SELECT name, address FROM parking_lots WHERE id=:id"),
+                         {"id": loc_id}).mappings().first()
+    elif loc_type == "station":
+        row = db.execute(text("SELECT name, address FROM service_station WHERE id=:id"),
+                         {"id": loc_id}).mappings().first()
+    else:
+        return None, None
+    if not row:
+        raise HTTPException(400, f"Локация типа '{loc_type}' с id={loc_id} не найдена")
+    return row["name"], row["address"]
+
+
+def _normalize_location(status: str, loc_type: Optional[str], loc_id: Optional[int]):
+    """Если машина в рейсе — локация обнуляется."""
+    if status == "В рейсе":
+        return None, None
+    if not loc_type:
+        return None, None
+    return loc_type, loc_id
+
+@app.get("/api/parking-lots", response_model=list[ParkingLotOut])
+def get_parking_lots(db: Session = Depends(get_db)):
+    rows = db.execute(text(
+        "SELECT id, name, address FROM parking_lots ORDER BY id"
+    )).mappings().all()
+    return [dict(r) for r in rows]
+
+
+@app.get("/api/service-stations", response_model=list[ServiceStationOut])
+def get_service_station(db: Session = Depends(get_db)):
+    rows = db.execute(text(
+        "SELECT id, name, address FROM service_station ORDER BY id"
+    )).mappings().all()
+    return [dict(r) for r in rows]
+
 @app.get("/api/vehicles", response_model=list[VehicleOut])
 def get_vehicles(db: Session = Depends(get_db)):
     rows = db.execute(text("""
-        SELECT id, brand, model, year, color, category, status, photo_url
-        FROM vehicles ORDER BY id
+        SELECT v.id, v.brand, v.model, v.year, v.color, v.category,
+               v.status, v.photo_url,
+               v.location_type, v.location_id,
+               CASE v.location_type
+                   WHEN 'parking' THEN p.name
+                   WHEN 'station' THEN s.name
+               END AS location_name,
+               CASE v.location_type
+                   WHEN 'parking' THEN p.address
+                   WHEN 'station' THEN s.address
+               END AS location_address
+        FROM vehicles v
+        LEFT JOIN parking_lots p
+               ON v.location_type = 'parking' AND v.location_id = p.id
+        LEFT JOIN service_station s
+               ON v.location_type = 'station' AND v.location_id = s.id
+        ORDER BY v.id
     """)).mappings().all()
     return [
         {
@@ -96,32 +166,76 @@ def get_vehicles(db: Session = Depends(get_db)):
             "category": r["category"],
             "status": r["status"],
             "photo_url": r["photo_url"],
+            "location_type": r["location_type"],
+            "location_id": r["location_id"],
+            "location_name": r["location_name"],
+            "location_address": r["location_address"],
         }
         for r in rows
     ]
 
+
 @app.post("/api/vehicles", response_model=VehicleOut, status_code=201)
 def create_vehicle(v: VehicleIn, db: Session = Depends(get_db)):
+    loc_type, loc_id = _normalize_location(v.status, v.location_type, v.location_id)
+    loc_name, loc_addr = _resolve_location(db, loc_type, loc_id)
+
     row = db.execute(text("""
-        INSERT INTO vehicles (brand, model, year, color, category, status, photo_url)
-        VALUES (:brand, :model, :year, :color, :category, :status, :photo_url)
+        INSERT INTO vehicles (brand, model, year, color, category, status, photo_url,
+                              location_type, location_id)
+        VALUES (:brand, :model, :year, :color, :category, :status, :photo_url,
+                :location_type, :location_id)
         RETURNING id
-    """), v.model_dump()).mappings().first()
+    """), {
+        "brand": v.brand, "model": v.model, "year": v.year, "color": v.color,
+        "category": v.category, "status": v.status, "photo_url": v.photo_url,
+        "location_type": loc_type, "location_id": loc_id,
+    }).mappings().first()
     db.commit()
-    return {"id": row["id"], "name": f"{v.brand} {v.model}", **v.model_dump()}
+
+    return {
+        "id": row["id"],
+        "name": f"{v.brand} {v.model}",
+        "brand": v.brand, "model": v.model, "year": v.year, "color": v.color,
+        "category": v.category, "status": v.status, "photo_url": v.photo_url,
+        "location_type": loc_type, "location_id": loc_id,
+        "location_name": loc_name, "location_address": loc_addr,
+    }
+
 
 @app.put("/api/vehicles/{vehicle_id}", response_model=VehicleOut)
 def update_vehicle(vehicle_id: int, v: VehicleIn, db: Session = Depends(get_db)):
+    loc_type, loc_id = _normalize_location(v.status, v.location_type, v.location_id)
+    loc_name, loc_addr = _resolve_location(db, loc_type, loc_id)
+
     row = db.execute(text("""
         UPDATE vehicles
         SET brand=:brand, model=:model, year=:year, color=:color,
-            category=:category, status=:status, photo_url=:photo_url
+            category=:category, status=:status, photo_url=:photo_url,
+            location_type=:location_type, location_id=:location_id
         WHERE id=:id RETURNING id
-    """), {**v.model_dump(), "id": vehicle_id}).mappings().first()
+    """), {
+        "brand": v.brand, "model": v.model, "year": v.year, "color": v.color,
+        "category": v.category, "status": v.status, "photo_url": v.photo_url,
+        "location_type": loc_type, "location_id": loc_id, "id": vehicle_id,
+    }).mappings().first()
     if not row:
         raise HTTPException(404, "ТС не найдено")
     db.commit()
-    return {"id": vehicle_id, "name": f"{v.brand} {v.model}", **v.model_dump()}
+
+    return {
+        "id": vehicle_id,
+        "name": f"{v.brand} {v.model}",
+        "brand": v.brand, "model": v.model, "year": v.year, "color": v.color,
+        "category": v.category, "status": v.status, "photo_url": v.photo_url,
+        "location_type": loc_type, "location_id": loc_id,
+        "location_name": loc_name, "location_address": loc_addr,
+    }
+
+
+# ============================================================
+# REPAIRS
+# ============================================================
 
 @app.get("/api/repairs", response_model=list[RepairOut])
 def get_repairs(db: Session = Depends(get_db)):
@@ -148,6 +262,7 @@ def get_repairs(db: Session = Depends(get_db)):
         for r in rows
     ]
 
+
 @app.post("/api/repairs", response_model=RepairOut, status_code=201)
 def create_repair(r: RepairIn, db: Session = Depends(get_db)):
     row = db.execute(text("""
@@ -168,6 +283,7 @@ def create_repair(r: RepairIn, db: Session = Depends(get_db)):
         "cost": r.cost,
         "status": r.status,
     }
+
 
 @app.put("/api/repairs/{repair_id}", response_model=RepairOut)
 def update_repair(repair_id: int, r: RepairIn, db: Session = Depends(get_db)):
@@ -192,6 +308,11 @@ def update_repair(repair_id: int, r: RepairIn, db: Session = Depends(get_db)):
         "cost": r.cost,
         "status": r.status,
     }
+
+
+# ============================================================
+# TRIPS
+# ============================================================
 
 @app.get("/api/trips", response_model=list[TripOut])
 def get_trips(db: Session = Depends(get_db)):
@@ -222,6 +343,7 @@ def get_trips(db: Session = Depends(get_db)):
         for r in rows
     ]
 
+
 @app.post("/api/trips", response_model=TripOut, status_code=201)
 def create_trip(t: TripIn, db: Session = Depends(get_db)):
     row = db.execute(text("""
@@ -245,6 +367,7 @@ def create_trip(t: TripIn, db: Session = Depends(get_db)):
         "date": t.start_date,
         "status": t.status,
     }
+
 
 @app.put("/api/trips/{trip_id}", response_model=TripOut)
 def update_trip(trip_id: int, t: TripIn, db: Session = Depends(get_db)):
@@ -289,9 +412,13 @@ def get_users(role: Optional[str] = None, db: Session = Depends(get_db)):
         """)).mappings().all()
     return [dict(r) for r in rows]
 
+
 @app.get("/api/stats", response_model=StatsOut)
-def get_stats(from_: Optional[str] = None, to: Optional[str] = None,
-              db: Session = Depends(get_db)):
+def get_stats(
+    from_: Optional[str] = Query(None, alias="from"),
+    to: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
     in_trips = db.execute(text(
         "SELECT COUNT(*) FROM vehicles WHERE status = 'В рейсе'"
     )).scalar() or 0
@@ -309,14 +436,7 @@ def get_stats(from_: Optional[str] = None, to: Optional[str] = None,
         )).scalar() or 0
     return {"in_trips": in_trips, "in_repair": in_repair, "repair_cost": float(cost)}
 
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
-
-@app.get("/api/stats", response_model=StatsOut)
-def get_stats(
-    from_: Optional[str] = Query(None, alias="from"),
-    to: Optional[str] = Query(None),
-    db: Session = Depends(get_db),
-):
-    ...

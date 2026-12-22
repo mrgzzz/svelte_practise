@@ -10,7 +10,7 @@
 
       const q = $searchQuery.trim().toLowerCase();
       const matchSearch = !q ||
-        `${v.name} ${v.brand} ${v.category}`.toLowerCase().includes(q);
+        `${v.name} ${v.brand} ${v.category} ${v.location_name ?? ''}`.toLowerCase().includes(q);
 
       return matchBrand && matchCategory && matchSearch;
     })
@@ -24,6 +24,7 @@
         <th>ID</th>
         <th>Наименование</th>
         <th>Категория</th>
+        <th>Местоположение</th>
         <th>Действие</th>
       </tr>
     </thead>
@@ -33,13 +34,14 @@
           <td>{v.id}</td>
           <td>{v.name}</td>
           <td>{v.category}</td>
+          <td title={v.location_address ?? ''}>{v.location_name ?? '—'}</td>
           <td><button onclick={() => onOpenVehicle(v)}>Открыть</button></td>
         </tr>
       {/each}
 
       {#if filteredVehicles.length === 0}
         <tr>
-          <td colspan="4" style="text-align:center; color:#888;">Ничего не найдено</td>
+          <td colspan="5" style="text-align:center; color:#888;">Ничего не найдено</td>
         </tr>
       {/if}
     </tbody>

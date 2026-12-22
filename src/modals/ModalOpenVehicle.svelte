@@ -5,8 +5,20 @@
   let { open = $bindable(false), vehicle = $bindable(null), onSaved } = $props();
   let isEditing = $state(false);
 
+  let parkingLots = $state([]);
+  let serviceStations = $state([]);
+
   $effect(() => {
     if (open) isEditing = false;
+  });
+
+  $effect(() => {
+    if (open) {
+      if (parkingLots.length === 0)
+        api.getParkingLots().then(l => parkingLots = l).catch(console.error);
+      if (serviceStations.length === 0)
+        api.getServiceStations().then(l => serviceStations = l).catch(console.error);
+    }
   });
 
   function startEdit() { isEditing = true; }
@@ -22,6 +34,9 @@
         category: vehicle.category,
         status: vehicle.status,
         photo_url: vehicle.photo_url,
+        location_type: vehicle.status === 'В рейсе' ? null : (vehicle.location_type || null),
+        location_id:   vehicle.status === 'В рейсе' || !vehicle.location_type || !vehicle.location_id
+                        ? null : Number(vehicle.location_id),
       });
       isEditing = false;
       onSaved?.();
@@ -54,6 +69,40 @@
         <label>Статус:
           <input type="text" bind:value={vehicle.status} disabled={!isEditing} />
         </label>
+
+        {#if !isEditing}
+          <label>Где находится:
+            <input type="text" value={vehicle.location_name ?? '—'} disabled />
+          </label>
+        {:else if vehicle.status !== 'В рейсе'}
+          <label>Где находится:
+            <select bind:value={vehicle.location_type}>
+              <option value="">Не задано</option>
+              <option value="parking">Парковка</option>
+              <option value="station">СТО</option>
+            </select>
+          </label>
+
+          {#if vehicle.location_type === 'parking'}
+            <label>Парковка:
+              <select bind:value={vehicle.location_id}>
+                <option value="">Выберите</option>
+                {#each parkingLots as p (p.id)}
+                  <option value={p.id}>{p.name} — {p.address}</option>
+                {/each}
+              </select>
+            </label>
+          {:else if vehicle.location_type === 'station'}
+            <label>СТО:
+              <select bind:value={vehicle.location_id}>
+                <option value="">Выберите</option>
+                {#each serviceStations as s (s.id)}
+                  <option value={s.id}>{s.name} — {s.address}</option>
+                {/each}
+              </select>
+            </label>
+          {/if}
+        {/if}
       </div>
     </div>
 

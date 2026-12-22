@@ -12,6 +12,20 @@
   let status = $state('Свободен');
   let photo_url = $state('');
 
+  let parkingLots = $state([]);
+  let serviceStations = $state([]);
+  let location_type = $state('');
+  let location_id = $state('');
+
+  $effect(() => {
+    if (open) {
+      if (parkingLots.length === 0)
+        api.getParkingLots().then(l => parkingLots = l).catch(console.error);
+      if (serviceStations.length === 0)
+        api.getServiceStations().then(l => serviceStations = l).catch(console.error);
+    }
+  });
+
   async function saveVehicle() {
     try {
       await api.createVehicle({
@@ -22,6 +36,9 @@
         category,
         status,
         photo_url: photo_url || null,
+        location_type: status === 'В рейсе' ? null : (location_type || null),
+        location_id:   status === 'В рейсе' || !location_type || !location_id
+                        ? null : Number(location_id),
       });
       open = false;
       onCreated?.();
@@ -66,6 +83,36 @@
           <option value="В ремонте">В ремонте</option>
         </select>
       </label>
+
+      {#if status !== 'В рейсе'}
+        <label>Где находится
+          <select bind:value={location_type}>
+            <option value="">Не задано</option>
+            <option value="parking">Парковка</option>
+            <option value="station">СТО</option>
+          </select>
+        </label>
+
+        {#if location_type === 'parking'}
+          <label>Парковка
+            <select bind:value={location_id}>
+              <option value="">Выберите</option>
+              {#each parkingLots as p (p.id)}
+                <option value={p.id}>{p.name} — {p.address}</option>
+              {/each}
+            </select>
+          </label>
+        {:else if location_type === 'station'}
+          <label>СТО
+            <select bind:value={location_id}>
+              <option value="">Выберите</option>
+              {#each serviceStations as s (s.id)}
+                <option value={s.id}>{s.name} — {s.address}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
+      {/if}
     </div>
   </div>
 
