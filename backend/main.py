@@ -1,0 +1,322 @@
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+from typing import Optional
+from fastapi import Query
+
+from database import get_db
+
+app = FastAPI(title="Car Archive API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class VehicleOut(BaseModel):
+    id: int
+    name: str
+    brand: str
+    model: str
+    year: Optional[int] = None
+    color: Optional[str] = None
+    category: Optional[str] = None
+    status: str
+    photo_url: Optional[str] = None
+
+class VehicleIn(BaseModel):
+    brand: str
+    model: str
+    year: Optional[int] = None
+    color: Optional[str] = None
+    category: Optional[str] = None
+    status: str = "Свободен"
+    photo_url: Optional[str] = None
+
+class RepairOut(BaseModel):
+    id: int
+    vehicle_id: int
+    vehicle: str
+    brand: str
+    work: str
+    date: str
+    cost: float
+    status: str
+
+class RepairIn(BaseModel):
+    vehicle_id: int
+    work_type: str
+    repair_date: str
+    cost: float = 0
+    status: str = "Запланирован"
+
+class TripOut(BaseModel):
+    id: int
+    vehicle_id: int
+    driver_id: int
+    name: str
+    brand: str
+    driver: str
+    trip: str
+    date: str
+    status: str
+
+class TripIn(BaseModel):
+    vehicle_id: int
+    driver_id: int
+    route: str
+    start_date: str
+    end_date: Optional[str] = None
+    status: str = "Запланирован"
+
+class StatsOut(BaseModel):
+    in_trips: int
+    in_repair: int
+    repair_cost: float
+
+@app.get("/api/vehicles", response_model=list[VehicleOut])
+def get_vehicles(db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT id, brand, model, year, color, category, status, photo_url
+        FROM vehicles ORDER BY id
+    """)).mappings().all()
+    return [
+        {
+            "id": r["id"],
+            "name": f'{r["brand"]} {r["model"]}',
+            "brand": r["brand"],
+            "model": r["model"],
+            "year": r["year"],
+            "color": r["color"],
+            "category": r["category"],
+            "status": r["status"],
+            "photo_url": r["photo_url"],
+        }
+        for r in rows
+    ]
+
+@app.post("/api/vehicles", response_model=VehicleOut, status_code=201)
+def create_vehicle(v: VehicleIn, db: Session = Depends(get_db)):
+    row = db.execute(text("""
+        INSERT INTO vehicles (brand, model, year, color, category, status, photo_url)
+        VALUES (:brand, :model, :year, :color, :category, :status, :photo_url)
+        RETURNING id
+    """), v.model_dump()).mappings().first()
+    db.commit()
+    return {"id": row["id"], "name": f"{v.brand} {v.model}", **v.model_dump()}
+
+@app.put("/api/vehicles/{vehicle_id}", response_model=VehicleOut)
+def update_vehicle(vehicle_id: int, v: VehicleIn, db: Session = Depends(get_db)):
+    row = db.execute(text("""
+        UPDATE vehicles
+        SET brand=:brand, model=:model, year=:year, color=:color,
+            category=:category, status=:status, photo_url=:photo_url
+        WHERE id=:id RETURNING id
+    """), {**v.model_dump(), "id": vehicle_id}).mappings().first()
+    if not row:
+        raise HTTPException(404, "ТС не найдено")
+    db.commit()
+    return {"id": vehicle_id, "name": f"{v.brand} {v.model}", **v.model_dump()}
+
+@app.get("/api/repairs", response_model=list[RepairOut])
+def get_repairs(db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT r.id, r.vehicle_id,
+               v.brand || ' ' || v.model AS vehicle,
+               v.brand AS brand,
+               r.work_type, r.repair_date, r.cost, r.status
+        FROM repairs r
+        JOIN vehicles v ON v.id = r.vehicle_id
+        ORDER BY r.id
+    """)).mappings().all()
+    return [
+        {
+            "id": r["id"],
+            "vehicle_id": r["vehicle_id"],
+            "vehicle": r["vehicle"],
+            "brand": r["brand"],
+            "work": r["work_type"],
+            "date": r["repair_date"].isoformat(),
+            "cost": float(r["cost"]),
+            "status": r["status"],
+        }
+        for r in rows
+    ]
+
+@app.post("/api/repairs", response_model=RepairOut, status_code=201)
+def create_repair(r: RepairIn, db: Session = Depends(get_db)):
+    row = db.execute(text("""
+        INSERT INTO repairs (vehicle_id, work_type, repair_date, cost, status)
+        VALUES (:vehicle_id, :work_type, :repair_date, :cost, :status)
+        RETURNING id
+    """), r.model_dump()).mappings().first()
+    db.commit()
+    v = db.execute(text("SELECT brand, model FROM vehicles WHERE id=:id"),
+                   {"id": r.vehicle_id}).mappings().first()
+    return {
+        "id": row["id"],
+        "vehicle_id": r.vehicle_id,
+        "vehicle": f'{v["brand"]} {v["model"]}' if v else "",
+        "brand": v["brand"] if v else "",
+        "work": r.work_type,
+        "date": r.repair_date,
+        "cost": r.cost,
+        "status": r.status,
+    }
+
+@app.put("/api/repairs/{repair_id}", response_model=RepairOut)
+def update_repair(repair_id: int, r: RepairIn, db: Session = Depends(get_db)):
+    row = db.execute(text("""
+        UPDATE repairs
+        SET vehicle_id=:vehicle_id, work_type=:work_type,
+            repair_date=:repair_date, cost=:cost, status=:status
+        WHERE id=:id RETURNING id
+    """), {**r.model_dump(), "id": repair_id}).mappings().first()
+    if not row:
+        raise HTTPException(404, "Ремонт не найден")
+    db.commit()
+    v = db.execute(text("SELECT brand, model FROM vehicles WHERE id=:id"),
+                   {"id": r.vehicle_id}).mappings().first()
+    return {
+        "id": repair_id,
+        "vehicle_id": r.vehicle_id,
+        "vehicle": f'{v["brand"]} {v["model"]}' if v else "",
+        "brand": v["brand"] if v else "",
+        "work": r.work_type,
+        "date": r.repair_date,
+        "cost": r.cost,
+        "status": r.status,
+    }
+
+@app.get("/api/trips", response_model=list[TripOut])
+def get_trips(db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT t.id, t.vehicle_id, t.driver_id,
+               v.brand || ' ' || v.model AS name,
+               v.brand AS brand,
+               u.full_name AS driver,
+               t.route AS trip,
+               t.start_date, t.status
+        FROM trips t
+        JOIN vehicles v ON v.id = t.vehicle_id
+        JOIN users u ON u.id = t.driver_id
+        ORDER BY t.id
+    """)).mappings().all()
+    return [
+        {
+            "id": r["id"],
+            "vehicle_id": r["vehicle_id"],
+            "driver_id": r["driver_id"],
+            "name": r["name"],
+            "brand": r["brand"],
+            "driver": r["driver"],
+            "trip": r["trip"],
+            "date": r["start_date"].isoformat(),
+            "status": r["status"],
+        }
+        for r in rows
+    ]
+
+@app.post("/api/trips", response_model=TripOut, status_code=201)
+def create_trip(t: TripIn, db: Session = Depends(get_db)):
+    row = db.execute(text("""
+        INSERT INTO trips (vehicle_id, driver_id, route, start_date, end_date, status)
+        VALUES (:vehicle_id, :driver_id, :route, :start_date, :end_date, :status)
+        RETURNING id
+    """), t.model_dump()).mappings().first()
+    db.commit()
+    v = db.execute(text("SELECT brand, model FROM vehicles WHERE id=:id"),
+                   {"id": t.vehicle_id}).mappings().first()
+    u = db.execute(text("SELECT full_name FROM users WHERE id=:id"),
+                   {"id": t.driver_id}).mappings().first()
+    return {
+        "id": row["id"],
+        "vehicle_id": t.vehicle_id,
+        "driver_id": t.driver_id,
+        "name": f'{v["brand"]} {v["model"]}' if v else "",
+        "brand": v["brand"] if v else "",
+        "driver": u["full_name"] if u else "",
+        "trip": t.route,
+        "date": t.start_date,
+        "status": t.status,
+    }
+
+@app.put("/api/trips/{trip_id}", response_model=TripOut)
+def update_trip(trip_id: int, t: TripIn, db: Session = Depends(get_db)):
+    row = db.execute(text("""
+        UPDATE trips
+        SET vehicle_id=:vehicle_id, driver_id=:driver_id, route=:route,
+            start_date=:start_date, end_date=:end_date, status=:status
+        WHERE id=:id RETURNING id
+    """), {**t.model_dump(), "id": trip_id}).mappings().first()
+    if not row:
+        raise HTTPException(404, "Рейс не найден")
+    db.commit()
+    v = db.execute(text("SELECT brand, model FROM vehicles WHERE id=:id"),
+                   {"id": t.vehicle_id}).mappings().first()
+    u = db.execute(text("SELECT full_name FROM users WHERE id=:id"),
+                   {"id": t.driver_id}).mappings().first()
+    return {
+        "id": trip_id,
+        "vehicle_id": t.vehicle_id,
+        "driver_id": t.driver_id,
+        "name": f'{v["brand"]} {v["model"]}' if v else "",
+        "brand": v["brand"] if v else "",
+        "driver": u["full_name"] if u else "",
+        "trip": t.route,
+        "date": t.start_date,
+        "status": t.status,
+    }
+
+@app.get("/api/users")
+def get_users(role: Optional[str] = None, db: Session = Depends(get_db)):
+    if role:
+        rows = db.execute(text("""
+            SELECT u.id, u.full_name, r.name AS role
+            FROM users u JOIN roles r ON r.id = u.role_id
+            WHERE r.name = :role ORDER BY u.id
+        """), {"role": role}).mappings().all()
+    else:
+        rows = db.execute(text("""
+            SELECT u.id, u.full_name, r.name AS role
+            FROM users u JOIN roles r ON r.id = u.role_id
+            ORDER BY u.id
+        """)).mappings().all()
+    return [dict(r) for r in rows]
+
+@app.get("/api/stats", response_model=StatsOut)
+def get_stats(from_: Optional[str] = None, to: Optional[str] = None,
+              db: Session = Depends(get_db)):
+    in_trips = db.execute(text(
+        "SELECT COUNT(*) FROM vehicles WHERE status = 'В рейсе'"
+    )).scalar() or 0
+    in_repair = db.execute(text(
+        "SELECT COUNT(*) FROM vehicles WHERE status = 'В ремонте'"
+    )).scalar() or 0
+    if from_ and to:
+        cost = db.execute(text("""
+            SELECT COALESCE(SUM(cost), 0) FROM repairs
+            WHERE repair_date BETWEEN :from AND :to
+        """), {"from": from_, "to": to}).scalar() or 0
+    else:
+        cost = db.execute(text(
+            "SELECT COALESCE(SUM(cost), 0) FROM repairs"
+        )).scalar() or 0
+    return {"in_trips": in_trips, "in_repair": in_repair, "repair_cost": float(cost)}
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+@app.get("/api/stats", response_model=StatsOut)
+def get_stats(
+    from_: Optional[str] = Query(None, alias="from"),
+    to: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    ...

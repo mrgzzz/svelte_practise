@@ -1,60 +1,62 @@
 <script>
-    import  Modal from '../components/Modal.svelte'
+  import Modal from '../components/Modal.svelte';
+  import { api } from '../lib/api.js';
 
-    let { open = $bindable(false) } = $props();
-    let isEditing = $state(false);
+  let { open = $bindable(false), repair = $bindable(null), onSaved } = $props();
+  let isEditing = $state(false);
 
-    let repairs = $state({
-        name: 'Toyota celica',
-        type: 'Замена масла',
-        date: '18.11.2026',
-        price: '3500',
-        status: 'Завершен'
-    });
+  $effect(() => {
+    if (open) isEditing = false;
+  });
 
-    $effect(() => {
-        if (open) isEditing = false;
-    });
+  function startEdit() { isEditing = true; }
+  function cancelEdit() { isEditing = false; }
 
-    function startEdit() {
-        isEditing = true;
+  async function saveRepair() {
+    try {
+      await api.updateRepair(repair.id, {
+        vehicle_id: repair.vehicle_id,
+        work_type: repair.work,
+        repair_date: repair.date,
+        cost: Number(repair.cost),
+        status: repair.status,
+      });
+      isEditing = false;
+      onSaved?.();
+    } catch (e) {
+      console.error('updateRepair:', e);
     }
-
-    function cancelEdit() {
-        isEditing = false;
-    }
-
-    function saveRepairs() {
-        console.log('Сохранено:', repairs);
-        isEditing = false;
-    }
+  }
 </script>
 
 <Modal bind:open title="Запись ремонта">
+  {#if repair}
     <div class="modalRepair">
-        <label>Транспортное средство:
-            <input type="text" bind:value={repairs.name} disabled={!isEditing} />
-        </label>
-        <label>Тип работ:
-            <input type="text" bind:value={repairs.type} disabled={!isEditing} />
-        </label>
-        <label>Дата:
-            <input type="text" bind:value={repairs.date} disabled={!isEditing} />
-        </label>
-        <label>Стоимость:
-            <input type="text" bind:value={repairs.price} disabled={!isEditing} />
-        </label>
-        <label>Статус:
-            <input type="text" bind:value={repairs.status} disabled={!isEditing} />
-        </label>
+      <label>Транспортное средство:
+        <input type="text" bind:value={repair.vehicle} disabled />
+      </label>
+      <label>Тип работ:
+        <input type="text" bind:value={repair.work} disabled={!isEditing} />
+      </label>
+      <label>Дата:
+        <input type="text" bind:value={repair.date} disabled={!isEditing} />
+      </label>
+      <label>Стоимость:
+        <input type="text" bind:value={repair.cost} disabled={!isEditing} />
+      </label>
+      <label>Статус:
+        <input type="text" bind:value={repair.status} disabled={!isEditing} />
+      </label>
     </div>
+
     <div class="modal-buttons">
-    {#if !isEditing}
-      <button onclick={saveRepairs}>Сохранить</button>
-      <button onclick={startEdit}>Изменить</button>
-    {:else}
-      <button onclick={saveRepairs}>Сохранить изменения</button>
-      <button onclick={cancelEdit}>Отмена</button>
-    {/if}
-  </div>
+      {#if !isEditing}
+        <button onclick={startEdit}>Изменить</button>
+        <button onclick={() => open = false}>Закрыть</button>
+      {:else}
+        <button onclick={saveRepair}>Сохранить изменения</button>
+        <button onclick={cancelEdit}>Отмена</button>
+      {/if}
+    </div>
+  {/if}
 </Modal>

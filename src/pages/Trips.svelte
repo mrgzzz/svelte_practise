@@ -1,20 +1,28 @@
 <script>
+  import { onMount } from 'svelte';
   import TripsTable from '../trips/TripsTable.svelte';
   import ModalCreateTrip from '../trips/ModalCreateTrip.svelte';
   import ModalOpenTrips from '../modals/ModalOpenTrips.svelte';
   import TripsFilters from '../trips/TripsFilters.svelte';
+  import { api } from '../lib/api.js';
 
   let isCreateTripOpen = $state(false);
   let isOpenTripModal = $state(false);
   let selectedTrip = $state(null);
 
-  let trips = $state([
-    { id: 1, name: 'Toyota celica', driver: 'Иванов И.И.', trip: 'Москва — Сургут', date: '12.11.2026', status: 'Завершён' },
-    { id: 2, name: 'Ford Focus', driver: 'Петров П.П.', trip: 'Сургут — Когалым', date: '1.12.2026', status: 'Завершён' }
-  ]);
-
+  let trips = $state([]);
   let brand = $state('');
   let statuss = $state('');
+
+  async function reloadTrips() {
+    try {
+      trips = await api.getTrips();
+    } catch (e) {
+      console.error('getTrips:', e);
+    }
+  }
+
+  onMount(reloadTrips);
 </script>
 
 <section id="trips" class="page active">
@@ -24,6 +32,7 @@
   <div class="knopochka">
     <button onclick={() => isCreateTripOpen = true}>Создать</button>
   </div>
+  <ModalCreateTrip bind:open={isCreateTripOpen} onCreated={reloadTrips} />
 
   <TripsFilters bind:brand bind:statuss />
 
@@ -34,6 +43,9 @@
     onOpenTrips={(t) => { selectedTrip = t; isOpenTripModal = true; }}
   />
 
-  <ModalCreateTrip bind:open={isCreateTripOpen} />
-  <ModalOpenTrips bind:open={isOpenTripModal} trip={selectedTrip} />
+  <ModalOpenTrips
+    bind:open={isOpenTripModal}
+    bind:trip={selectedTrip}
+    onSaved={reloadTrips}
+  />
 </section>

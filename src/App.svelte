@@ -6,14 +6,11 @@
   import Journal from './pages/Journal.svelte';
 
   let activePage = 'dashboard';
-
-  import ModalCreateVehicle from './modals/ModalCreateVehicle.svelte';
-  import ModalCalendar from './modals/ModalCalendar.svelte';
 </script>
 
 <div class="main">
   <Sidenav bind:activePage />
-  
+
   <div id="Dashboard" class="dashboard">
     {#if activePage === 'dashboard'}
       <Dashboard />
@@ -26,6 +23,3 @@
     {/if}
   </div>
 </div>
-
-<ModalCreateVehicle />
-<ModalCalendar />

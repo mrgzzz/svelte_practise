@@ -3,25 +3,28 @@
 
   let { trips = [], brand = '', statuss = '', onOpenTrips } = $props();
 
-  const statusMap = {
-    'заверш': 'заверш',
-    'работ': 'работ',
-    'заплан': 'запланир'
-  };
-
   let filteredTrips = $derived(
     trips.filter(t => {
-      const matchBrand = !brand || (t.brand ?? '').toLowerCase().includes(brand.toLowerCase());
+      const matchBrand = !brand ||
+        (t.brand ?? '').toLowerCase().includes(brand.toLowerCase());
+
       const matchStatus = !statuss ||
-        t.status.toLowerCase().includes(statusMap[statuss] ?? statuss.toLowerCase());
+        (t.status ?? '').toLowerCase().includes(statuss.toLowerCase());
 
       const q = $searchQuery.trim().toLowerCase();
       const matchSearch = !q ||
-        `${t.name} ${t.driver} ${t.trip} ${t.date} ${t.status}`.toLowerCase().includes(q);
+        `${t.name ?? ''} ${t.driver ?? ''} ${t.trip ?? ''} ${t.date ?? ''} ${t.status ?? ''}`
+          .toLowerCase().includes(q);
 
       return matchBrand && matchStatus && matchSearch;
     })
   );
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleDateString('ru-RU');
+  }
 </script>
 
 <div class="TC">
@@ -44,7 +47,7 @@
           <td>{t.name}</td>
           <td>{t.driver}</td>
           <td>{t.trip}</td>
-          <td>{t.date}</td>
+          <td>{formatDate(t.date)}</td>
           <td>{t.status}</td>
           <td><button onclick={() => onOpenTrips(t)}>Открыть</button></td>
         </tr>

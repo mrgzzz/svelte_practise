@@ -1,69 +1,70 @@
 <script>
   import Modal from '../components/Modal.svelte';
+  import { api } from '../lib/api.js';
 
-  let { open = $bindable(false) } = $props();
+  let { open = $bindable(false), vehicle = $bindable(null), onSaved } = $props();
   let isEditing = $state(false);
-
-  let vehicle = $state({
-    brand: 'Toyota',
-    model: 'Celica',
-    year: '1995',
-    color: 'Красный',
-    category: 'B',
-    status: 'В работе'
-  });
 
   $effect(() => {
     if (open) isEditing = false;
   });
 
-  function startEdit() {
-    isEditing = true;
-  }
+  function startEdit() { isEditing = true; }
+  function cancelEdit() { isEditing = false; }
 
-  function cancelEdit() {
-    isEditing = false;
-  }
-
-  function saveVehicle() {
-    console.log('Сохранено:', vehicle);
-    isEditing = false;
-
+  async function saveVehicle() {
+    try {
+      await api.updateVehicle(vehicle.id, {
+        brand: vehicle.brand,
+        model: vehicle.model,
+        year: vehicle.year ? Number(vehicle.year) : null,
+        color: vehicle.color,
+        category: vehicle.category,
+        status: vehicle.status,
+        photo_url: vehicle.photo_url,
+      });
+      isEditing = false;
+      onSaved?.();
+    } catch (e) {
+      console.error('updateVehicle:', e);
+    }
   }
 </script>
 
 <Modal bind:open title="Запись ТС">
-  <div class="modal-text-n-image">
-    <img src="/images/celica.jpg" alt="Toyota Celica">
-    <div class="modal-text">
-      <label>Марка:
-        <input type="text" bind:value={vehicle.brand} disabled={!isEditing} />
-      </label>
-      <label>Модель:
-        <input type="text" bind:value={vehicle.model} disabled={!isEditing} />
-      </label>
-      <label>Год выпуска:
-        <input type="text" bind:value={vehicle.year} disabled={!isEditing} />
-      </label>
-      <label>Цвет:
-        <input type="text" bind:value={vehicle.color} disabled={!isEditing} />
-      </label>
-      <label>Категория:
-        <input type="text" bind:value={vehicle.category} disabled={!isEditing} />
-      </label>
-      <label>Статус:
-        <input type="text" bind:value={vehicle.status} disabled={!isEditing} />
-      </label>
+  {#if vehicle}
+    <div class="modal-text-n-image">
+      <img src={vehicle.photo_url || '/images/placeholder.png'} alt="{vehicle.brand} {vehicle.model}">
+      <div class="modal-text">
+        <label>Марка:
+          <input type="text" bind:value={vehicle.brand} disabled={!isEditing} />
+        </label>
+        <label>Модель:
+          <input type="text" bind:value={vehicle.model} disabled={!isEditing} />
+        </label>
+        <label>Год выпуска:
+          <input type="text" bind:value={vehicle.year} disabled={!isEditing} />
+        </label>
+        <label>Цвет:
+          <input type="text" bind:value={vehicle.color} disabled={!isEditing} />
+        </label>
+        <label>Категория:
+          <input type="text" bind:value={vehicle.category} disabled={!isEditing} />
+        </label>
+        <label>Статус:
+          <input type="text" bind:value={vehicle.status} disabled={!isEditing} />
+        </label>
+      </div>
     </div>
-  </div>
 
-  <div class="modal-buttons">
-    {#if !isEditing}
-      <button onclick={saveVehicle}>Сохранить</button>
-      <button onclick={startEdit}>Изменить</button>
-    {:else}
-      <button onclick={saveVehicle}>Сохранить изменения</button>
-      <button onclick={cancelEdit}>Отмена</button>
-    {/if}
-  </div>
+    <div class="modal-buttons">
+      {#if !isEditing}
+        <button onclick={startEdit}>Изменить</button>
+        <button onclick={() => open = false}>Закрыть</button>
+      {:else}
+        <button onclick={saveVehicle}>Сохранить изменения</button>
+        <button onclick={cancelEdit}>Отмена</button>
+      {/if}
+    </div>
+  {/if}
 </Modal>

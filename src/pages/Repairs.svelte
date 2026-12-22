@@ -1,20 +1,28 @@
 <script>
+  import { onMount } from 'svelte';
   import RepairsFilters from '../repairs/RepairsFilters.svelte';
   import RepairsTable from '../repairs/RepairsTable.svelte';
   import ModalCreateRepair from '../modals/ModalCreateRepair.svelte';
   import ModalOpenRepairs from '../modals/ModalOpenRepairs.svelte';
+  import { api } from '../lib/api.js';
 
   let isCreateRepairOpen = $state(false);
   let isOpenRepair = $state(false);
   let selectedRepair = $state(null);
 
-  let repairs = $state([
-    { id: 1, vehicle: 'Toyota celica', brand: 'toyota', work: 'Замена масла', date: '18.11.2026', cost: '3 500 ₽', status: 'Завершён' },
-    { id: 2, vehicle: 'Ford Focus', brand: 'ford', work: 'Тормозные колодки', date: '4.12.2026', cost: '7 200 ₽', status: 'В работе' }
-  ]);
-
+  let repairs = $state([]);
   let brand = $state('');
   let statuss = $state('');
+
+  async function reloadRepairs() {
+    try {
+      repairs = await api.getRepairs();
+    } catch (e) {
+      console.error('getRepairs:', e);
+    }
+  }
+
+  onMount(reloadRepairs);
 </script>
 
 <section id="repairs" class="page">
@@ -24,7 +32,7 @@
   <div class="knopochka">
     <button onclick={() => isCreateRepairOpen = true}>Создать</button>
   </div>
-  <ModalCreateRepair bind:open={isCreateRepairOpen} />
+  <ModalCreateRepair bind:open={isCreateRepairOpen} onCreated={reloadRepairs} />
 
   <RepairsFilters bind:brand bind:statuss />
 
@@ -35,5 +43,9 @@
     onOpenRepairs={(r) => { selectedRepair = r; isOpenRepair = true; }}
   />
 
-  <ModalOpenRepairs bind:open={isOpenRepair} repair={selectedRepair} />
+  <ModalOpenRepairs
+    bind:open={isOpenRepair}
+    bind:repair={selectedRepair}
+    onSaved={reloadRepairs}
+  />
 </section>
