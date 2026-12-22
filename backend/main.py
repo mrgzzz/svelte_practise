@@ -11,7 +11,12 @@ app = FastAPI(title="Car Archive API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -62,6 +67,9 @@ class RepairOut(BaseModel):
     date: str
     cost: float
     status: str
+    station_id: Optional[int] = None
+    station_name: Optional[str] = None
+    station_address: Optional[str] = None
 
 class RepairIn(BaseModel):
     vehicle_id: int
@@ -69,6 +77,7 @@ class RepairIn(BaseModel):
     repair_date: str
     cost: float = 0
     status: str = "Запланирован"
+    station_id: Optional[int] = None
 
 class TripOut(BaseModel):
     id: int
@@ -102,7 +111,7 @@ def _resolve_location(db: Session, loc_type: Optional[str], loc_id: Optional[int
         row = db.execute(text("SELECT name, address FROM parking_lots WHERE id=:id"),
                          {"id": loc_id}).mappings().first()
     elif loc_type == "station":
-        row = db.execute(text("SELECT name, address FROM service_station WHERE id=:id"),
+        row = db.execute(text("SELECT name, address FROM service_stations WHERE id=:id"),
                          {"id": loc_id}).mappings().first()
     else:
         return None, None
@@ -112,12 +121,30 @@ def _resolve_location(db: Session, loc_type: Optional[str], loc_id: Optional[int
 
 
 def _normalize_location(status: str, loc_type: Optional[str], loc_id: Optional[int]):
-    """Если машина в рейсе — локация обнуляется."""
+    """
+    Полиморфная локация:
+    - если в рейсе → NULL
+    - если тип не задан → NULL
+    - если тип задан, но id нет → 400 (не сохраняем «полу-пустую» локацию)
+    """
     if status == "В рейсе":
         return None, None
     if not loc_type:
         return None, None
+    if not loc_id:
+        raise HTTPException(400, f"Не указан ID локации для типа '{loc_type}'")
     return loc_type, loc_id
+
+
+def _resolve_station(db: Session, station_id: Optional[int]):
+    """Вернуть (name, address) для СТО или (None, None)."""
+    if not station_id:
+        return None, None
+    row = db.execute(text("SELECT name, address FROM service_stations WHERE id=:id"),
+                     {"id": station_id}).mappings().first()
+    if not row:
+        raise HTTPException(400, f"СТО с id={station_id} не найдено")
+    return row["name"], row["address"]
 
 @app.get("/api/parking-lots", response_model=list[ParkingLotOut])
 def get_parking_lots(db: Session = Depends(get_db)):
@@ -128,9 +155,9 @@ def get_parking_lots(db: Session = Depends(get_db)):
 
 
 @app.get("/api/service-stations", response_model=list[ServiceStationOut])
-def get_service_station(db: Session = Depends(get_db)):
+def get_service_stations(db: Session = Depends(get_db)):
     rows = db.execute(text(
-        "SELECT id, name, address FROM service_station ORDER BY id"
+        "SELECT id, name, address FROM service_stations ORDER BY id"
     )).mappings().all()
     return [dict(r) for r in rows]
 
@@ -151,7 +178,7 @@ def get_vehicles(db: Session = Depends(get_db)):
         FROM vehicles v
         LEFT JOIN parking_lots p
                ON v.location_type = 'parking' AND v.location_id = p.id
-        LEFT JOIN service_station s
+        LEFT JOIN service_stations s
                ON v.location_type = 'station' AND v.location_id = s.id
         ORDER BY v.id
     """)).mappings().all()
@@ -231,21 +258,19 @@ def update_vehicle(vehicle_id: int, v: VehicleIn, db: Session = Depends(get_db))
         "location_type": loc_type, "location_id": loc_id,
         "location_name": loc_name, "location_address": loc_addr,
     }
-
-
-# ============================================================
-# REPAIRS
-# ============================================================
-
 @app.get("/api/repairs", response_model=list[RepairOut])
 def get_repairs(db: Session = Depends(get_db)):
     rows = db.execute(text("""
         SELECT r.id, r.vehicle_id,
                v.brand || ' ' || v.model AS vehicle,
                v.brand AS brand,
-               r.work_type, r.repair_date, r.cost, r.status
+               r.work_type, r.repair_date, r.cost, r.status,
+               r.station_id,
+               s.name    AS station_name,
+               s.address AS station_address
         FROM repairs r
         JOIN vehicles v ON v.id = r.vehicle_id
+        LEFT JOIN service_stations s ON s.id = r.station_id
         ORDER BY r.id
     """)).mappings().all()
     return [
@@ -258,6 +283,9 @@ def get_repairs(db: Session = Depends(get_db)):
             "date": r["repair_date"].isoformat(),
             "cost": float(r["cost"]),
             "status": r["status"],
+            "station_id": r["station_id"],
+            "station_name": r["station_name"],
+            "station_address": r["station_address"],
         }
         for r in rows
     ]
@@ -265,12 +293,25 @@ def get_repairs(db: Session = Depends(get_db)):
 
 @app.post("/api/repairs", response_model=RepairOut, status_code=201)
 def create_repair(r: RepairIn, db: Session = Depends(get_db)):
+    station_name, station_address = _resolve_station(db, r.station_id)
+
     row = db.execute(text("""
-        INSERT INTO repairs (vehicle_id, work_type, repair_date, cost, status)
-        VALUES (:vehicle_id, :work_type, :repair_date, :cost, :status)
+        INSERT INTO repairs (vehicle_id, work_type, repair_date, cost, status, station_id)
+        VALUES (:vehicle_id, :work_type, :repair_date, :cost, :status, :station_id)
         RETURNING id
     """), r.model_dump()).mappings().first()
+
+    if r.status == "В работе":
+        db.execute(text("UPDATE vehicles SET status = 'В ремонте' WHERE id = :id"),
+                   {"id": r.vehicle_id})
+    elif r.status == "Завершён":
+        db.execute(text("""
+            UPDATE vehicles SET status = 'Свободен'
+            WHERE id = :id AND status = 'В ремонте'
+        """), {"id": r.vehicle_id})
+
     db.commit()
+
     v = db.execute(text("SELECT brand, model FROM vehicles WHERE id=:id"),
                    {"id": r.vehicle_id}).mappings().first()
     return {
@@ -282,20 +323,37 @@ def create_repair(r: RepairIn, db: Session = Depends(get_db)):
         "date": r.repair_date,
         "cost": r.cost,
         "status": r.status,
+        "station_id": r.station_id,
+        "station_name": station_name,
+        "station_address": station_address,
     }
 
 
 @app.put("/api/repairs/{repair_id}", response_model=RepairOut)
 def update_repair(repair_id: int, r: RepairIn, db: Session = Depends(get_db)):
+    station_name, station_address = _resolve_station(db, r.station_id)
+
     row = db.execute(text("""
         UPDATE repairs
         SET vehicle_id=:vehicle_id, work_type=:work_type,
-            repair_date=:repair_date, cost=:cost, status=:status
+            repair_date=:repair_date, cost=:cost, status=:status,
+            station_id=:station_id
         WHERE id=:id RETURNING id
     """), {**r.model_dump(), "id": repair_id}).mappings().first()
     if not row:
         raise HTTPException(404, "Ремонт не найден")
+
+    if r.status == "В работе":
+        db.execute(text("UPDATE vehicles SET status = 'В ремонте' WHERE id = :id"),
+                   {"id": r.vehicle_id})
+    elif r.status == "Завершён":
+        db.execute(text("""
+            UPDATE vehicles SET status = 'Свободен'
+            WHERE id = :id AND status = 'В ремонте'
+        """), {"id": r.vehicle_id})
+
     db.commit()
+
     v = db.execute(text("SELECT brand, model FROM vehicles WHERE id=:id"),
                    {"id": r.vehicle_id}).mappings().first()
     return {
@@ -307,13 +365,10 @@ def update_repair(repair_id: int, r: RepairIn, db: Session = Depends(get_db)):
         "date": r.repair_date,
         "cost": r.cost,
         "status": r.status,
+        "station_id": r.station_id,
+        "station_name": station_name,
+        "station_address": station_address,
     }
-
-
-# ============================================================
-# TRIPS
-# ============================================================
-
 @app.get("/api/trips", response_model=list[TripOut])
 def get_trips(db: Session = Depends(get_db)):
     rows = db.execute(text("""
@@ -351,7 +406,18 @@ def create_trip(t: TripIn, db: Session = Depends(get_db)):
         VALUES (:vehicle_id, :driver_id, :route, :start_date, :end_date, :status)
         RETURNING id
     """), t.model_dump()).mappings().first()
+
+    if t.status == "В работе":
+        db.execute(text("UPDATE vehicles SET status = 'В рейсе' WHERE id = :id"),
+                   {"id": t.vehicle_id})
+    elif t.status == "Завершён":
+        db.execute(text("""
+            UPDATE vehicles SET status = 'Свободен'
+            WHERE id = :id AND status = 'В рейсе'
+        """), {"id": t.vehicle_id})
+
     db.commit()
+
     v = db.execute(text("SELECT brand, model FROM vehicles WHERE id=:id"),
                    {"id": t.vehicle_id}).mappings().first()
     u = db.execute(text("SELECT full_name FROM users WHERE id=:id"),
@@ -379,7 +445,18 @@ def update_trip(trip_id: int, t: TripIn, db: Session = Depends(get_db)):
     """), {**t.model_dump(), "id": trip_id}).mappings().first()
     if not row:
         raise HTTPException(404, "Рейс не найден")
+
+    if t.status == "В работе":
+        db.execute(text("UPDATE vehicles SET status = 'В рейсе' WHERE id = :id"),
+                   {"id": t.vehicle_id})
+    elif t.status == "Завершён":
+        db.execute(text("""
+            UPDATE vehicles SET status = 'Свободен'
+            WHERE id = :id AND status = 'В рейсе'
+        """), {"id": t.vehicle_id})
+
     db.commit()
+
     v = db.execute(text("SELECT brand, model FROM vehicles WHERE id=:id"),
                    {"id": t.vehicle_id}).mappings().first()
     u = db.execute(text("SELECT full_name FROM users WHERE id=:id"),
@@ -395,7 +472,6 @@ def update_trip(trip_id: int, t: TripIn, db: Session = Depends(get_db)):
         "date": t.start_date,
         "status": t.status,
     }
-
 @app.get("/api/users")
 def get_users(role: Optional[str] = None, db: Session = Depends(get_db)):
     if role:

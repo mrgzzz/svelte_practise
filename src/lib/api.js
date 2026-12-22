@@ -26,7 +26,7 @@ export const api = {
   getDrivers:    ()         => request('/users?role=driver'),
 
   getParkingLots:    ()     => request('/parking-lots'),
-  getServiceStations:()     => request('/service-station'),
+  getServiceStations:()     => request('/service-stations'),
 
   getStats: (from, to) => {
     const qs = new URLSearchParams();

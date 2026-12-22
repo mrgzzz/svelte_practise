@@ -6,3 +6,4 @@
 привязать один водитель один транспорт
 кнопки фильтров для мест парковка сто рейс(?)
 
+pg_dump -U postgres -h localhost -p 5432 -F c -f C:\backup\vehicleslist.dump vehicleslist

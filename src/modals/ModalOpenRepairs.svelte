@@ -5,8 +5,16 @@
   let { open = $bindable(false), repair = $bindable(null), onSaved } = $props();
   let isEditing = $state(false);
 
+  let stations = $state([]);
+
   $effect(() => {
     if (open) isEditing = false;
+  });
+
+  $effect(() => {
+    if (open && stations.length === 0) {
+      api.getServiceStations().then(l => stations = l).catch(console.error);
+    }
   });
 
   function startEdit() { isEditing = true; }
@@ -20,11 +28,13 @@
         repair_date: repair.date,
         cost: Number(repair.cost),
         status: repair.status,
+        station_id: repair.station_id ? Number(repair.station_id) : null,
       });
       isEditing = false;
       onSaved?.();
     } catch (e) {
       console.error('updateRepair:', e);
+      alert('Ошибка сохранения: ' + e.message);
     }
   }
 </script>
@@ -47,6 +57,21 @@
       <label>Статус:
         <input type="text" bind:value={repair.status} disabled={!isEditing} />
       </label>
+
+      {#if !isEditing}
+        <label>СТО:
+          <input type="text" value={repair.station_name ?? '—'} disabled />
+        </label>
+      {:else}
+        <label>СТО:
+          <select bind:value={repair.station_id}>
+            <option value="">Не выбрано</option>
+            {#each stations as s (s.id)}
+              <option value={s.id}>{s.name} — {s.address}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
     </div>
 
     <div class="modal-buttons">
